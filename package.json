@@ -9,9 +9,9 @@
   "scripts": {
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
-    "lint": "eslint src tests",
-    "test": "jest --runInBand --forceExit",
-    "test:ci": "jest --runInBand --forceExit --ci --reporters=default --reporters=jest-junit"
+    "lint": "node ./node_modules/eslint/bin/eslint.js src tests",
+    "test": "node ./node_modules/jest/bin/jest.js --runInBand --forceExit",
+    "test:ci": "node ./node_modules/jest/bin/jest.js --runInBand --forceExit --ci --reporters=default --reporters=jest-junit"
   },
   "dependencies": {
     "amqplib": "^0.10.4",
