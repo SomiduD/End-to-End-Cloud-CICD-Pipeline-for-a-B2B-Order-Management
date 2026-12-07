@@ -1,0 +1,12 @@
+# Copy this file to terraform.tfvars and fill in environment-specific values.
+# NEVER commit terraform.tfvars or AWS credentials to version control.
+
+aws_region          = "us-east-1"
+project_name        = "b2b-oms"
+environment         = "staging"
+vpc_cidr            = "10.0.0.0/16"
+allowed_ssh_cidr    = "203.0.113.10/32"
+instance_type       = "t3.micro"
+ssh_key_name        = null
+enable_k3s          = true
+ecr_repository_name = "b2b-oms"
