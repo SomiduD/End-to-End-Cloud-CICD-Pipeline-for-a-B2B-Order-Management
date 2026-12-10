@@ -1,0 +1,5 @@
+# Example Trivy ignore file (copy to .trivyignore only for documented false positives)
+# Format: CVE-YYYY-NNNNN  # reason & expiry date
+#
+# Example:
+# CVE-2024-00000  # Not reachable in b2b-oms runtime; review on 2027-01-01
