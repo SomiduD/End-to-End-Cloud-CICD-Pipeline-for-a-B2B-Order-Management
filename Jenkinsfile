@@ -97,5 +97,78 @@ pipeline {
                 """
             }
         }
+
+        stage('Container Security Scan') {
+            steps {
+                script {
+                    def exitCode = params.TRIVY_BLOCK_ON_VULN ? '1' : '0'
+                    sh """
+                        set -euo pipefail
+                        trivy image \
+                          --severity "${params.TRIVY_SEVERITY}" \
+                          --ignore-unfixed \
+                          --exit-code "${exitCode}" \
+                          --format table \
+                          "${env.LOCAL_IMAGE_SHA}"
+                        trivy image \
+                          --severity "${params.TRIVY_SEVERITY}" \
+                          --ignore-unfixed \
+                          --exit-code 0 \
+                          --format json \
+                          --output trivy-report.json \
+                          "${env.LOCAL_IMAGE_SHA}"
+                    """
+                }
+            }
+            post {
+                always {
+                    archiveArtifacts artifacts: 'trivy-report.json', allowEmptyArchive: true
+                }
+            }
+        }
+
+        stage('Push to Registry') {
+            steps {
+                script {
+                    if (params.REGISTRY_TYPE == 'ecr') {
+                        withCredentials([[
+                            $class: 'AmazonWebServicesCredentialsBinding',
+                            credentialsId: 'aws-ecr-credentials',
+                            accessKeyVariable: 'AWS_ACCESS_KEY_ID',
+                            secretKeyVariable: 'AWS_SECRET_ACCESS_KEY'
+                        ]]) {
+                            env.REMOTE_IMAGE_SHA    = "${params.ECR_REGISTRY}/${env.IMAGE_REPO}:${env.GIT_COMMIT_SHORT}"
+                            env.REMOTE_IMAGE_LATEST = "${params.ECR_REGISTRY}/${env.IMAGE_REPO}:latest"
+                            sh """
+                                set -euo pipefail
+                                aws ecr get-login-password --region "${params.AWS_REGION}" \
+                                  | docker login --username AWS --password-stdin "${params.ECR_REGISTRY}"
+                                docker tag "${env.LOCAL_IMAGE_SHA}" "${env.REMOTE_IMAGE_SHA}"
+                                docker tag "${env.LOCAL_IMAGE_LATEST}" "${env.REMOTE_IMAGE_LATEST}"
+                                docker push "${env.REMOTE_IMAGE_SHA}"
+                                docker push "${env.REMOTE_IMAGE_LATEST}"
+                            """
+                        }
+                    } else {
+                        withCredentials([usernamePassword(
+                            credentialsId: 'dockerhub-credentials',
+                            usernameVariable: 'DOCKERHUB_USER',
+                            passwordVariable: 'DOCKERHUB_PASS'
+                        )]) {
+                            env.REMOTE_IMAGE_SHA    = "${params.DOCKERHUB_REPO}:${env.GIT_COMMIT_SHORT}"
+                            env.REMOTE_IMAGE_LATEST = "${params.DOCKERHUB_REPO}:latest"
+                            sh """
+                                set -euo pipefail
+                                echo "\$DOCKERHUB_PASS" | docker login -u "\$DOCKERHUB_USER" --password-stdin
+                                docker tag "${env.LOCAL_IMAGE_SHA}" "${env.REMOTE_IMAGE_SHA}"
+                                docker tag "${env.LOCAL_IMAGE_LATEST}" "${env.REMOTE_IMAGE_LATEST}"
+                                docker push "${env.REMOTE_IMAGE_SHA}"
+                                docker push "${env.REMOTE_IMAGE_LATEST}"
+                            """
+                        }
+                    }
+                }
+            }
+        }
     }
 }
