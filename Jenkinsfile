@@ -1,0 +1,101 @@
+pipeline {
+    agent any
+
+    options {
+        timestamps()
+        disableConcurrentBuilds()
+        buildDiscarder(logRotator(numToKeepStr: '15'))
+        timeout(time: 30, unit: 'MINUTES')
+    }
+
+    parameters {
+        choice(
+            name: 'REGISTRY_TYPE',
+            choices: ['ecr', 'dockerhub'],
+            description: 'Target container registry (AWS ECR or Docker Hub)'
+        )
+        string(
+            name: 'AWS_REGION',
+            defaultValue: 'us-east-1',
+            description: 'AWS region for ECR'
+        )
+        string(
+            name: 'ECR_REGISTRY',
+            defaultValue: '123456789012.dkr.ecr.us-east-1.amazonaws.com',
+            description: 'AWS ECR registry URL (override via Jenkins job config)'
+        )
+        string(
+            name: 'DOCKERHUB_REPO',
+            defaultValue: 'your-dockerhub-user/b2b-oms',
+            description: 'Docker Hub repository name when REGISTRY_TYPE=dockerhub'
+        )
+        choice(
+            name: 'TRIVY_SEVERITY',
+            choices: ['HIGH,CRITICAL', 'CRITICAL', 'MEDIUM,HIGH,CRITICAL'],
+            description: 'Vulnerability severities to report in Trivy scan'
+        )
+        booleanParam(
+            name: 'TRIVY_BLOCK_ON_VULN',
+            defaultValue: false,
+            description: 'Fail the build if Trivy finds vulnerabilities matching TRIVY_SEVERITY'
+        )
+        choice(
+            name: 'DEPLOY_TARGET',
+            choices: ['k8s', 'compose'],
+            description: 'Staging deployment method (Kubernetes or EC2 Docker Compose)'
+        )
+    }
+
+    environment {
+        APP_NAME        = 'b2b-oms'
+        IMAGE_REPO      = 'b2b-oms'
+        NODE_ENV        = 'test'
+        K8S_NAMESPACE   = 'b2b-oms'
+        JUNIT_REPORT_PATH = 'junit.xml'
+    }
+
+    stages {
+        stage('Checkout') {
+            steps {
+                checkout scm
+                script {
+                    env.GIT_COMMIT_SHORT = sh(
+                        script: 'git rev-parse --short HEAD',
+                        returnStdout: true
+                    ).trim()
+                    env.LOCAL_IMAGE_SHA    = "${env.IMAGE_REPO}:${env.GIT_COMMIT_SHORT}"
+                    env.LOCAL_IMAGE_LATEST = "${env.IMAGE_REPO}:latest"
+                }
+                echo "Checked out commit ${env.GIT_COMMIT_SHORT}"
+            }
+        }
+
+        stage('Install & Lint / Unit Tests') {
+            steps {
+                sh '''
+                    set -euo pipefail
+                    npm ci
+                    npm run lint
+                    npm run test:ci
+                '''
+            }
+            post {
+                always {
+                    junit allowEmptyResults: true, testResults: 'junit.xml'
+                }
+            }
+        }
+
+        stage('Build Docker Image') {
+            steps {
+                sh """
+                    set -euo pipefail
+                    docker build \
+                      --tag "${env.LOCAL_IMAGE_SHA}" \
+                      --tag "${env.LOCAL_IMAGE_LATEST}" \
+                      .
+                """
+            }
+        }
+    }
+}
