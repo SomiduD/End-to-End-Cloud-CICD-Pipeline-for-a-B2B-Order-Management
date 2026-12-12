@@ -170,5 +170,52 @@ pipeline {
                 }
             }
         }
+
+        stage('Deploy to Staging') {
+            steps {
+                script {
+                    if (params.DEPLOY_TARGET == 'k8s') {
+                        withCredentials([file(credentialsId: 'staging-kubeconfig', variable: 'KUBECONFIG')]) {
+                            sh """
+                                set -euo pipefail
+                                chmod +x ci/deploy-staging.sh
+                                DEPLOY_TARGET=k8s K8S_NAMESPACE="${env.K8S_NAMESPACE}" \
+                                  ./ci/deploy-staging.sh "${env.REMOTE_IMAGE_SHA}"
+                            """
+                        }
+                    } else {
+                        sshagent(credentials: ['staging-ec2-ssh-key']) {
+                            withCredentials([string(credentialsId: 'staging-ec2-host', variable: 'STAGING_HOST')]) {
+                                sh """
+                                    set -euo pipefail
+                                    chmod +x ci/deploy-staging.sh
+                                    DEPLOY_TARGET=compose STAGING_HOST="\$STAGING_HOST" \
+                                      ./ci/deploy-staging.sh "${env.REMOTE_IMAGE_SHA}"
+                                """
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    post {
+        always {
+            echo 'Cleaning up local Docker images and Jenkins workspace...'
+            sh '''
+                docker rmi -f "${LOCAL_IMAGE_SHA}" "${LOCAL_IMAGE_LATEST}" 2>/dev/null || true
+                docker system prune -f --filter "until=24h" || true
+            '''
+            cleanWs()
+        }
+        success {
+            echo "[SUCCESS] Pipeline passed for ${env.APP_NAME} (${env.GIT_COMMIT_SHORT}) -> deployed to staging (${params.DEPLOY_TARGET})."
+            // Optional: slackSend(color: 'good', message: "SUCCESS: ${env.JOB_NAME} #${env.BUILD_NUMBER} (${env.GIT_COMMIT_SHORT})")
+        }
+        failure {
+            echo "[FAILURE] Pipeline failed for ${env.APP_NAME} build #${env.BUILD_NUMBER}. Check console logs and Trivy/JUnit reports."
+            // Optional: slackSend(color: 'danger', message: "FAILED: ${env.JOB_NAME} #${env.BUILD_NUMBER} (${env.BUILD_URL})")
+        }
     }
 }
