@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: b2b-oms
+  labels:
+    app.kubernetes.io/part-of: b2b-oms
+    app.kubernetes.io/managed-by: kubectl
