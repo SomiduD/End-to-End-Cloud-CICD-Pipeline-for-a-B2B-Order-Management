@@ -4,6 +4,7 @@ const express = require('express');
 const helmet = require('helmet');
 const morgan = require('morgan');
 const config = require('./config');
+const { metricsMiddleware, metricsHandler } = require('./middleware/metrics');
 const healthRouter = require('./routes/health');
 const ordersRouter = require('./routes/orders');
 
@@ -12,6 +13,7 @@ function createApp() {
 
   app.use(helmet());
   app.use(express.json({ limit: '1mb' }));
+  app.use(metricsMiddleware);
 
   if (config.env !== 'test') {
     app.use(morgan('combined'));
@@ -21,10 +23,11 @@ function createApp() {
     res.status(200).json({
       service: config.appName,
       version: '1.0.0',
-      endpoints: ['/health', '/api/orders']
+      endpoints: ['/health', '/metrics', '/api/orders']
     });
   });
 
+  app.get('/metrics', metricsHandler);
   app.use('/health', healthRouter);
   app.use('/api/orders', ordersRouter);
 
