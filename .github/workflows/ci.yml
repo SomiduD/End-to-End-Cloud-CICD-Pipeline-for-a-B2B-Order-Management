@@ -81,3 +81,48 @@ jobs:
           exit-code: "0"
           ignore-unfixed: true
           severity: HIGH,CRITICAL
+
+  terraform-validate:
+    name: Terraform Format & Validate
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: infra/terraform
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.9.8"
+
+      - name: Check Terraform formatting
+        run: terraform fmt -check -recursive
+
+      - name: Initialize Terraform (without remote backend)
+        run: terraform init -backend=false
+
+      - name: Validate Terraform configuration
+        run: terraform validate
+
+  kubernetes-validate:
+    name: Kubernetes & Monitoring Manifests Check
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install kubeconform
+        run: |
+          curl -fsSL https://github.com/yannh/kubeconform/releases/latest/download/kubeconform-linux-amd64.tar.gz \
+            | tar -xz -C /usr/local/bin kubeconform
+          kubeconform -v
+
+      - name: Render & validate Kubernetes Kustomization
+        run: |
+          kubectl kustomize k8s/ | kubeconform -strict -summary -verbose
+          kubeconform -strict -summary -verbose k8s/secret.example.yaml
+
+      - name: Validate Grafana dashboard JSON
+        run: jq empty monitoring/grafana/dashboards/grafana-dashboard.json
