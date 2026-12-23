@@ -14,7 +14,7 @@
     "test:ci": "node ./node_modules/jest/bin/jest.js --runInBand --forceExit --ci --reporters=default --reporters=jest-junit"
   },
   "dependencies": {
-    "amqplib": "^0.10.4",
+    "amqplib": "^2.4.4",
     "dotenv": "^16.4.5",
     "express": "^4.21.1",
     "helmet": "^8.0.0",
