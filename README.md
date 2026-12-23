@@ -1,6 +1,8 @@
 # End-to-End Cloud & CI/CD Pipeline for a B2B Order Management System (`b2b-oms`)
 
-A production-grade DevOps showcase transforming a **B2B Order Management System** (Node.js/Express, PostgreSQL, RabbitMQ) with **Multi-Stage Docker**, **Modular AWS Free Tier Terraform**, **Declarative Jenkins CI/CD with Trivy Security Scanning**, **Kubernetes Orchestration**, and **Prometheus + Grafana Observability**.
+[![CI Pipeline](https://github.com/SomiduD/End-to-End-Cloud-CICD-Pipeline-for-a-B2B-Order-Management/actions/workflows/ci.yml/badge.svg)](https://github.com/SomiduD/End-to-End-Cloud-CICD-Pipeline-for-a-B2B-Order-Management/actions/workflows/ci.yml)
+
+A production-grade DevOps showcase transforming a **B2B Order Management System** (Node.js/Express, PostgreSQL, RabbitMQ) with **Multi-Stage Docker**, **Modular AWS Free Tier Terraform**, **Declarative Jenkins CI/CD with Trivy Security Scanning**, **GitHub Actions CI**, **Kubernetes Orchestration**, and **Prometheus + Grafana Observability**.
 
 ---
 
@@ -73,6 +75,7 @@ flowchart LR
 4. **`v4.0-phase4-kubernetes`** — Production-style Kubernetes manifests (`Namespace`, `ConfigMap`, `Secret` template, Postgres `StatefulSet` + PVC, RabbitMQ, App `Deployment` + probes + `HPA`, `Ingress`, `Kustomization`).
 5. **`v5.0-phase5-observability`** — `prom-client` `/metrics` middleware, Prometheus scrape & alert rules (`HighErrorRate`, `InstanceDown`, `HighP95Latency`), auto-provisioned Grafana dashboard, and `docker-compose.monitoring.yml`.
 6. **`v6.0-phase6-docs-release`** — Architecture diagram, operational runbooks, full verification, and GitHub release.
+7. **`v7.0-phase7-github-actions-ci`** — GitHub Actions CI pipeline (lint/test, multi-stage Docker build & smoke test, Trivy scan, Terraform fmt/validate, Kubernetes `kubeconform` validation), Dependabot, PR template, and live CI status badge.
 
 ---
 
