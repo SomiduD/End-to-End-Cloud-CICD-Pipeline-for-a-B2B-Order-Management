@@ -74,13 +74,15 @@ jobs:
           curl -fsS http://127.0.0.1:3000/metrics | grep -q 'b2b_oms_http_requests_total'
 
       - name: Run Trivy container security scan
-        uses: aquasecurity/trivy-action@0.28.0
-        with:
-          image-ref: b2b-oms:${{ github.sha }}
-          format: table
-          exit-code: "0"
-          ignore-unfixed: true
-          severity: HIGH,CRITICAL
+        run: |
+          docker run --rm \
+            -v /var/run/docker.sock:/var/run/docker.sock \
+            ghcr.io/aquasecurity/trivy:latest image \
+            --format table \
+            --exit-code 0 \
+            --ignore-unfixed \
+            --severity HIGH,CRITICAL \
+            b2b-oms:${{ github.sha }}
 
   terraform-validate:
     name: Terraform Format & Validate
