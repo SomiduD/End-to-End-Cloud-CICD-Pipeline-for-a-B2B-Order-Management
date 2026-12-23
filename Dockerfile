@@ -3,7 +3,7 @@
 # -----------------------------------------------------------------------------
 # Stage 1: Dependency installer / builder
 # -----------------------------------------------------------------------------
-FROM node:20-alpine AS builder
+FROM node:26-alpine AS builder
 
 WORKDIR /app
 
@@ -14,7 +14,7 @@ RUN npm ci --omit=dev && npm cache clean --force
 # -----------------------------------------------------------------------------
 # Stage 2: Hardened minimal runtime
 # -----------------------------------------------------------------------------
-FROM node:20-alpine AS runtime
+FROM node:26-alpine AS runtime
 
 LABEL org.opencontainers.image.title="b2b-oms" \
       org.opencontainers.image.description="B2B Order Management System API" \
